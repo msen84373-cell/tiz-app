@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TIZ OS v22 KERNEL - PRO STABLE</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --tiz: #00f2ea; --red: #fe2c55; --bg: #000; --gold: #ffca28; }
+        body { margin: 0; background: var(--bg); color: white; font-family: sans-serif; overflow: hidden; touch-action: manipulation; }
+
+        #sub-badge { position: fixed; top: 60px; right: 15px; z-index: 6000; font-size: 10px; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); padding: 5px 12px; border-radius: 20px; border: 1px solid var(--tiz); color: var(--tiz); font-weight: bold; }
+
+        #top-nav { position: fixed; top: 0; width: 100%; height: 55px; display: flex; align-items: center; overflow-x: auto; background: rgba(0,0,0,0.9); z-index: 5000; padding: 0 15px; scrollbar-width: none; }
+        .tab { margin-right: 18px; font-weight: bold; color: #888; white-space: nowrap; cursor: pointer; transition: 0.3s; font-size: 15px; }
+        .tab.active { color: var(--tiz); border-bottom: 2px solid var(--tiz); }
+
+        #refresh-btn { position: fixed; top: 95px; right: 15px; z-index: 4500; background: rgba(255,255,255,0.1); backdrop-filter: blur(5px); padding: 8px 15px; border-radius: 20px; font-size: 11px; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; color: white; }
+
+        #feed { height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory; scrollbar-width: none; background: #000; }
+        #feed::-webkit-scrollbar { display: none; }
+        .v-card { height: 100vh; width: 100%; scroll-snap-align: start; position: relative; background: #000; }
+        video { width: 100%; height: 100%; object-fit: cover; background: #000; }
+
+        .side-ui { position: absolute; right: 12px; bottom: 100px; z-index: 4000; display: flex; flex-direction: column; gap: 20px; align-items: center; }
+        .v-profile { width: 45px; height: 45px; border-radius: 50%; border: 2px solid var(--tiz); margin-bottom: 10px; background: #222; overflow: hidden; cursor: pointer; }
+        .ui-btn { text-align: center; color: white; cursor: pointer; filter: drop-shadow(0 0 5px #000); transition: 0.2s; }
+        .ui-btn i { font-size: 32px; }
+        .ui-btn span { display: block; font-size: 12px; margin-top: 4px; font-weight: bold; }
+        .ui-btn.liked i { color: var(--red); transform: scale(1.1); }
+
+        .v-info { position: absolute; bottom: 85px; left: 15px; z-index: 4000; text-shadow: 1px 1px 5px #000; max-width: 70%; }
+        .v-info b { font-size: 17px; color: var(--tiz); }
+        
+        .contest-tag { position: absolute; top: 110px; left: 15px; background: var(--red); color: white; padding: 2px 4px; border-radius: 4px; font-size: 8px; font-weight: bold; z-index: 4000; opacity: 0.1; pointer-events: none; }
+
+        .panel { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0a0a0a; z-index: 9000; display: none; padding: 25px; box-sizing: border-box; overflow-y: auto; }
+        .panel.open { display: block; }
+        .p-head { display: flex; align-items: center; gap: 20px; margin-bottom: 25px; border-bottom: 1px solid #222; padding-bottom: 15px; }
+
+        .tiz-inp { background: #1a1a1a; border: 1px solid #333; padding: 15px; width: 100%; border-radius: 12px; color: white; margin-bottom: 15px; outline: none; box-sizing: border-box; }
+        .tiz-btn { width: 100%; padding: 18px; background: var(--tiz); border: none; border-radius: 14px; font-weight: 900; color: #000; cursor: pointer; }
+
+        #bottom-bar { position: fixed; bottom: 0; width: 100%; height: 65px; background: #000; border-top: 1px solid #111; display: flex; justify-content: space-around; align-items: center; z-index: 5000; }
+        .m-item { color: #555; font-size: 20px; text-align: center; cursor: pointer; }
+        .m-item.active { color: white; }
+        .m-item span { display: block; font-size: 9px; margin-top: 3px; font-weight: bold; }
+        
+        #profile-vids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 20px; }
+        .p-vid-thumb { aspect-ratio: 9/16; background: #111; border-radius: 5px; overflow: hidden; position: relative; }
+        .p-vid-thumb video { width: 100%; height: 100%; object-fit: cover; }
+
+        #pay-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.98); z-index:11000; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:30px; }
+    </style>
+</head>
+<body>
+
+    <div id="sub-badge">Mugt: -- gün</div>
+
+    <div id="top-nav">
+        <div class="tab active" data-cat="Umumy">Umumy</div>
+        <div class="tab" data-cat="Maslahat">Maslahatlar</div>
+        <div class="tab" data-cat="Kurslar">Kurslar</div> <div class="tab" data-cat="Degişmeler">Degişmeler</div>
+        <div class="tab" data-cat="Goşgular">Goşgular</div>
+        <div class="tab" data-cat="Tagamlar">Tagamlar</div>
+        <div class="tab" data-cat="Magazin">Magazinler</div>
+    </div>
+
+    <div id="refresh-btn" onclick="location.reload()"><i class="fas fa-sync-alt"></i> Täzele</div>
+    <div id="feed"></div>
+
+    <div id="profile-panel" class="panel">
+        <div class="p-head"><i class="fas fa-arrow-left" onclick="closeP('profile-panel')"></i> <h2>Meniň Profilim</h2></div>
+        <div style="text-align:center;">
+            <div onclick="document.getElementById('p-img-input').click()" style="width:100px; height:100px; border-radius:50%; border:3px solid var(--tiz); margin:0 auto 10px; overflow:hidden; position:relative; background:#222;">
+                <img id="user-avatar" src="https://ui-avatars.com/api/?name=User&background=random" style="width:100%; height:100%; object-fit:cover;">
+                <div style="position:absolute; bottom:0; background:rgba(0,0,0,0.5); width:100%; font-size:10px;">ÜÝTGET</div>
+            </div>
+            <input type="file" id="p-img-input" hidden accept="image/*" onchange="updateAvatar(this)">
+            <h3 id="p-username">@ulanyjy_tiz</h3>
+            <div style="display:flex; justify-content:space-around; background:#111; padding:15px; border-radius:15px; margin:15px 0;">
+                <div><b id="p-v-count">0</b><br><small>Wideolar</small></div>
+                <div><b id="p-l-count">0</b><br><small>Like-lar</small></div>
+            </div>
+        </div>
+        <h4>Wideolarym</h4>
+        <div id="profile-vids"></div>
+    </div>
+
+    <div id="up-panel" class="panel">
+        <div class="p-head"><i class="fas fa-arrow-left" onclick="closeP('up-panel')"></i> <h2>Wideo Ýükle</h2></div>
+        <div id="up-status">Wideo ýüklenýär...</div>
+        <input type="file" id="u-file" accept="video/*" class="tiz-inp">
+        <select id="u-cat" class="tiz-inp">
+            <option>Maslahat</option><option>Kurslar</option><option>Degişmeler</option>
+            <option>Goşgular</option><option>Tagamlar</option><option>Magazin</option>
+        </select>
+        <textarea id="u-text" class="tiz-inp" placeholder="Wideo barada düşündiriş..." style="height: 80px;"></textarea>
+        <button id="u-btn" class="tiz-btn" onclick="uploadV()">PAÝLAŞYŇ</button>
+    </div>
+
+    <div id="admin-panel" class="panel">
+        <div class="p-head"><i class="fas fa-arrow-left" onclick="closeP('admin-panel')"></i> <h2>Admin Gözegçilik</h2></div>
+        <div id="admin-stats" style="background:#111; padding:15px; border-radius:15px; margin-bottom:15px;"></div>
+        <button class="tiz-btn" style="background:#444; color:white; margin-bottom:10px;" onclick="renderAdminVids()">WIDEO DOLANDYRYŞY</button>
+        <button class="tiz-btn" style="background:red; color:white;" onclick="factoryReset()">ÄHLI ZADY POZ</button>
+        <div id="admin-v-list" style="margin-top:20px;"></div>
+    </div>
+
+    <div id="ai-panel" class="panel"><div class="p-head"><i class="fas fa-arrow-left" onclick="closeP('ai-panel')"></i> <h2>EA AI</h2></div><div id="ai-chat" style="height:40vh; background:#050505; padding:15px; border-radius:15px; margin-bottom:15px; overflow-y:auto; border:1px solid #222;"></div><input type="text" id="ai-q" class="tiz-inp" placeholder="Sorag..."><textarea id="ai-teach" class="tiz-inp" placeholder="Öwret..." style="height:60px;"></textarea><div style="display:flex; gap:10px;"><button class="tiz-btn" onclick="aiAsk()">SORAG</button><button class="tiz-btn" style="background:var(--gold);" onclick="aiTeach()">ÖWRET</button></div></div>
+    <div id="mental-panel" class="panel"><div class="p-head"><i class="fas fa-arrow-left" onclick="closeP('mental-panel')"></i> <h2>Mental Battle</h2></div><div style="text-align:center;"><div id="m-timer">10s</div><p>Tapgyr: <span id="m-stage">1</span></p><h1 id="mq" style="font-size:60px; margin: 20px 0;">?</h1><input type="number" id="mi" class="tiz-inp" style="text-align:center;"><button class="tiz-btn" onclick="mCheck()">BARLA</button></div></div>
+
+    <div id="bottom-bar">
+        <div class="m-item active" onclick="location.reload()"><i class="fas fa-home"></i><span>Esasy</span></div>
+        <div class="m-item" onclick="openP('up-panel')"><i class="fas fa-plus-circle" style="font-size:30px; color:white;"></i></div>
+        <div class="m-item" onclick="openP('ai-panel')"><i class="fas fa-robot"></i><span>AI</span></div>
+        <div class="m-item" onclick="openP('mental-panel')"><i class="fas fa-brain"></i><span>Oýun</span></div>
+        <div class="m-item" onclick="openP('admin-panel')"><i class="fas fa-trophy"></i><span>Admin</span></div>
+    </div>
+
+    <script>
+        let db, activeCat = 'Umumy', mAns = 0, mStage = 1, mTimerVal = 10, mInterval;
+        let likedVideos = JSON.parse(localStorage.getItem('tiz_liked') || "[]");
+
+        // DB CONNECT
+        const req = indexedDB.open("TIZ_FINAL_v22", 6);
+        req.onsuccess = e => { db = e.target.result; loadAvatar(); renderFeed(); initSubscription(); };
+        req.onupgradeneeded = e => {
+            let d = e.target.result;
+            if(!d.objectStoreNames.contains("v")) d.createObjectStore("v", {keyPath:"id", autoIncrement:true});
+            if(!d.objectStoreNames.contains("k")) d.createObjectStore("k", {keyPath:"id"});
+        };
+
+        function renderFeed() {
+            const feed = document.getElementById('feed');
+            db.transaction("v").objectStore("v").getAll().onsuccess = e => {
+                let vids = e.target.result.reverse();
+                let filtered = activeCat === 'Umumy' ? vids : vids.filter(x => x.c === activeCat);
+                if(filtered.length === 0) { feed.innerHTML = "<div style='padding-top:100px; text-align:center;'>Wideo ýok.</div>"; return; }
+                
+                feed.innerHTML = filtered.map(v => `
+                    <div class="v-card">
+                        <div class="contest-tag">BÄSLEŞIK</div>
+                        <video data-id="${v.id}" loop playsinline muted onclick="this.paused?this.play():this.pause()"></video>
+                        <div class="side-ui">
+                            <div class="v-profile" onclick="openP('profile-panel')"><img src="${localStorage.getItem('tiz_avatar') || 'https://ui-avatars.com/api/?name=U'}" width="100%"></div>
+                            <div class="ui-btn ${likedVideos.includes(v.id)?'liked':''}" onclick="toggleLike(${v.id}, this)"><i class="fas fa-heart"></i><span>${v.l}</span></div>
+                            <div class="ui-btn" onclick="doShare(${v.id}, this)"><i class="fas fa-share-alt"></i><span>${v.s}</span></div>
+                            <div class="ui-btn" onclick="delV(${v.id})"><i class="fas fa-trash" style="opacity:0.3"></i></div>
+                        </div>
+                        <div class="v-info"><b>@ulanyjy_${v.id}</b><p>${v.t}</p></div>
+                    </div>`).join('');
+                setupObserver();
+            };
+        }
+
+        function uploadV() {
+            const file = document.getElementById('u-file').files[0];
+            const btn = document.getElementById('u-btn');
+            const status = document.getElementById('up-status');
+            if(!file) return alert("Wideo saýlaň!");
+            
+            btn.disabled = true;
+            status.style.display = 'block';
+            
+            const reader = new FileReader();
+            reader.onload = e => {
+                const tx = db.transaction("v", "readwrite");
+                tx.objectStore("v").add({
+                    d: e.target.result, c: document.getElementById('u-cat').value,
+                    t: document.getElementById('u-text').value || "Tiz Wideo",
+                    l: 0, s: 0, ts: Date.now()
+                });
+                tx.oncomplete = () => { status.innerText="OK!"; setTimeout(()=>location.reload(), 1000); };
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function delV(id) {
+            if(confirm("Bu wideony pozmalymy?")) {
+                const tx = db.transaction("v", "readwrite");
+                tx.objectStore("v").delete(id);
+                tx.oncomplete = () => location.reload();
+            }
+        }
+
+        function updateAvatar(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    localStorage.setItem('tiz_avatar', e.target.result);
+                    document.getElementById('user-avatar').src = e.target.result;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function loadAvatar() {
+            const saved = localStorage.getItem('tiz_avatar');
+            if(saved) document.getElementById('user-avatar').src = saved;
+        }
+
+        function updateProfileStats() {
+            const container = document.getElementById('profile-vids');
+            db.transaction("v").objectStore("v").getAll().onsuccess = e => {
+                let vids = e.target.result;
+                document.getElementById('p-v-count').innerText = vids.length;
+                document.getElementById('p-l-count').innerText = vids.reduce((a,b)=>a+b.l, 0);
+                container.innerHTML = vids.map(v => `<div class="p-vid-thumb" onclick="location.reload()"><video src="${URL.createObjectURL(new Blob([v.d]))}"></video></div>`).join('');
+            };
+        }
+
+        function setupObserver() {
+            const obs = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    const vid = entry.target;
+                    if(entry.isIntersecting) {
+                        db.transaction("v").objectStore("v").get(Number(vid.dataset.id)).onsuccess = e => {
+                            if(e.target.result) {
+                                vid.src = URL.createObjectURL(new Blob([e.target.result.d], {type:'video/mp4'}));
+                                vid.play().catch(()=>{});
+                            }
+                        };
+                    } else { vid.pause(); vid.src=""; }
+                });
+            }, {threshold: 0.5});
+            document.querySelectorAll('video').forEach(v => obs.observe(v));
+        }
+
+        function toggleLike(id, el) {
+            let tx = db.transaction("v", "readwrite");
+            let s = tx.objectStore("v");
+            s.get(id).onsuccess = e => {
+                let d = e.target.result;
+                if(!likedVideos.includes(id)) { d.l++; likedVideos.push(id); el.classList.add('liked'); }
+                else { d.l--; likedVideos = likedVideos.filter(i=>i!==id); el.classList.remove('liked'); }
+                localStorage.setItem('tiz_liked', JSON.stringify(likedVideos));
+                s.put(d).onsuccess = () => el.querySelector('span').innerText = d.l;
+            };
+        }
+
+        function openP(id) { 
+            if(id==='admin-panel' && prompt("Admin Kod:")!=='tiz2026') return;
+            document.getElementById(id).classList.add('open'); 
+            if(id==='profile-panel') updateProfileStats();
+            if(id==='mental-panel') mStart();
+        }
+        function closeP(id) { document.getElementById(id).classList.remove('open'); clearInterval(mInterval); }
+
+        function renderAdminVids() {
+            const list = document.getElementById('admin-v-list');
+            db.transaction("v").objectStore("v").getAll().onsuccess = e => {
+                list.innerHTML = e.target.result.map(v => `<div style="display:flex; justify-content:space-between; padding:10px; border-bottom:1px solid #222;"><span>ID: ${v.id} | ${v.c}</span> <button onclick="delV(${v.id})" style="color:red; background:none; border:none;">POZ</button></div>`).join('');
+            };
+        }
+
+        // ÖŇKI FUNKSIÝALAR
+        function aiAsk() { const q = document.getElementById('ai-q').value.toLowerCase(); db.transaction("k").objectStore("k").get(q).onsuccess = e => { let res = e.target.result ? e.target.result.answer : "Öwrediň!"; document.getElementById('ai-chat').innerHTML += `<div><b>Siz:</b> ${q}<br><b style='color:var(--tiz)'>AI:</b> ${res}</div>`; }; }
+        function aiTeach() { const q = document.getElementById('ai-q').value.toLowerCase(), a = document.getElementById('ai-teach').value; db.transaction("k","readwrite").objectStore("k").put({id:q, answer:a}); alert("OK"); }
+        function mStart() { mStage=1; updateMStage(); }
+        function updateMStage() { clearInterval(mInterval); mTimerVal=10; document.getElementById('m-stage').innerText=mStage; let n1=Math.floor(Math.random()*20), n2=Math.floor(Math.random()*20); mAns=n1+n2; document.getElementById('mq').innerText=`${n1}+${n2}`; mInterval=setInterval(()=>{mTimerVal--; document.getElementById('m-timer').innerText=mTimerVal+"s"; if(mTimerVal<=0){alert("Wagt!"); mStart();}},1000); }
+        function mCheck() { if(document.getElementById('mi').value==mAns){mStage++; document.getElementById('mi').value=""; updateMStage();} else mStart(); }
+        function doShare(id, el) { let tx = db.transaction("v","readwrite"); let s = tx.objectStore("v"); s.get(id).onsuccess = e => { let d = e.target.result; d.s++; s.put(d).onsuccess = () => el.querySelector('span').innerText = d.s; }; }
+        function factoryReset() { if(confirm("ÄHLI ZAT ÖÇER!")) { indexedDB.deleteDatabase("TIZ_FINAL_v22"); localStorage.clear(); location.reload(); } }
+        function initSubscription() { let rd = localStorage.getItem('tiz_rd') || Date.now(); localStorage.setItem('tiz_rd', rd); const badge = document.getElementById('sub-badge'); const diff = Date.now() - rd; if(diff < 90 * 86400000) badge.innerText = `Mugt: ${Math.ceil((90 * 86400000 - diff)/86400000)} gün`; else badge.innerText = `PRO KERNEL`; }
+
+        document.querySelectorAll('.tab').forEach(t => {
+            t.onclick = () => {
+                document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                t.classList.add('active'); activeCat = t.dataset.cat; renderFeed();
+            };
+        });
+    </script>
+</body>
+</html>
